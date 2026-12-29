@@ -15,6 +15,7 @@ h1{font-size:30px;margin:0;color:var(--acc)}h2{font-size:21px;margin:8px 0 12px}
 .tile,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}
 .tile{font:inherit;color:inherit;text-align:right;cursor:pointer}.tile b{display:block}.tile span,.mute{color:var(--mute);font-size:14px}
 .card{margin-bottom:10px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}thead th{background:var(--acc);color:var(--on)}td:nth-child(4),td:nth-child(1){white-space:nowrap}td button{font-size:12px;padding:2px 8px;margin-block:2px}
 button,input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
 input,select,textarea{width:100%}input[type=checkbox]{width:auto}
 button{cursor:pointer}.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
@@ -35,7 +36,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const STATUS={'بانتظار طلب صاحب العمل المزيد':'#f5cf45','قيد المراجعة':'#f7e08a','تم التقديم':'#7fd19b','اختفاء التقديم':'#bcc3c7','عدم تحديد النتيجة':'#b9d3f0','عدم اختيارك للوظيفة':'#f2b3a0','رافض':'#e88f8f'};
-const CATS=['صيدلية','مطاعم','بقالة','ادخار','صدقة','جمعية','مناسبات','متاجر إلكترونية','أخرى'];
+const CATS=['صيدلية','مطاعم','بقالة','ادخار','صدقة','جمعية','مناسبات','متاجر إلكترونية','ملابس','أخرى'];
 const F={
 noms:[['title','اسم الوظيفة','text',1],['employer','الجهة أو صاحب العمل','text',1],['source','مصدر الوظيفة',['بحث شخصي','منصة وزارة العمل','أخرى']],['date','تاريخ التقديم','date',1],['link','رابط الوظيفة أو منصة العمل','url'],['status','حالة الترشيح',Object.keys(STATUS)],['result','النتيجة',['بانتظار النتيجة','غير محدد','عدم اختيارك للوظيفة من قبل صاحب العمل','تم اختيارك']],['interview','المقابلة',['لم يُطلب إجراء مقابلة','تم إجراء مقابلة','لم تتم مقابلة','عدم حضور المقابلة']],['idate','موعد المقابلة','date'],['itime','وقت المقابلة','time'],['notes','ملاحظات المكان والجهة المختصة','area']],
 courses:[['title','اسم الدورة','text',1],['provider','الجهة المقدمة','text'],['date','تاريخ البداية','date'],['end','تاريخ النهاية','date'],['status','حالة التسجيل',['مهتمة','تم التسجيل','قيد الدراسة','مكتملة','ملغاة']],['notes','ملاحظات','area']],
@@ -123,12 +124,12 @@ function render(){
   const sal=data.salary.find(x=>x.id===month),ex=data.expenses.filter(x=>x.month===month).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),tot=ex.reduce((s,x)=>s+x.amount,0);
   L.innerHTML=`<label>الشهر<input type="month" id="mo" value="${month}"></label><form id="sal" class="card"><label>الراتب الشهري (د.ب)<input id="sv" inputmode="decimal" value="${sal?(sal.amount/1000).toFixed(3):''}"></label><label>تاريخ استلام الراتب<input type="date" id="sd" value="${esc(sal?.date)}"></label><button class="main">حفظ الراتب</button></form>
   <div class="card">إجمالي المصروفات: <b>${bd(tot)}</b><br>المتبقي: <b>${sal?bd(sal.amount-tot):'أدخلي الراتب'}</b>${CATS.map(c=>{const n=ex.filter(x=>x.cat===c).reduce((s,x)=>s+x.amount,0);return n?`<div>${c}: ${bd(n)}<div style="height:6px;border-radius:3px;background:var(--acc);width:${n/tot*100}%"></div></div>`:''}).join('')}</div>
-  <button class="main" data-add="expenses">إضافة مصروف</button><p></p>`+ex.map(x=>`<div class="card"><b>${esc(x.title)}</b> · ${bd(x.amount)}<div class="mute">${[x.date,x.cat].filter(Boolean).map(esc).join(' · ')}</div>${actions('expenses',x)}</div>`).join('');
+  <button class="main" data-add="expenses">إضافة مصروف</button><p></p>`+(ex.length?`<div class="tw"><table><thead><tr><th>التاريخ</th><th>الوصف</th><th>التصنيف</th><th>المبلغ</th><th></th></tr></thead><tbody>${ex.map(x=>`<tr><td>${esc((x.date||'').slice(5).replace('-','/'))}</td><td>${esc(x.title)}</td><td>${esc(x.cat)}</td><td>${bd(x.amount)}</td><td><button data-edit="expenses:${esc(x.id)}">تعديل</button> <button data-del="expenses:${esc(x.id)}">حذف</button></td></tr>`).join('')}</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th colspan="2">${bd(tot)}</th></tr></tfoot></table></div>`:'<p class="mute">لا توجد مصروفات في هذا الشهر.</p>');
   $('#mo').onchange=e=>{if(e.target.value){month=e.target.value;e.target.blur();$('#form').innerHTML='';render()}};
   $('#sal').onsubmit=e=>{e.preventDefault();const n=fils($('#sv').value);if(n==null)return toast('اكتبي الراتب رقماً، مثل 450 أو 450.500');document.activeElement.blur();save('salary',month,{amount:n,date:$('#sd').value})}}
  else{
   if(L.querySelector('#pdf'))return;
-  L.innerHTML='<div class="card"><label><input type="checkbox" id="pn" checked> الترشيحات</label><label><input type="checkbox" id="pi" checked> مع حالة المقابلة</label><label><input type="checkbox" id="pc" checked> الدورات</label><label><input type="checkbox" id="pr" checked> متطلبات وزارة العمل</label><div class="row"><button id="pre">معاينة</button><button class="main" id="pdf">حفظ ملف PDF</button></div><p class="mute">الراتب والمصروفات لا تدخل في الملف.</p></div><div id="pv"></div>';
+  L.innerHTML='<div class="card"><label><input type="checkbox" id="pn" checked> الترشيحات</label><label><input type="checkbox" id="pi" checked> مع حالة المقابلة</label><label><input type="checkbox" id="pc" checked> الدورات</label><label><input type="checkbox" id="pr" checked> متطلبات وزارة العمل</label><label><input type="checkbox" id="pm"> الراتب والمصروفات (الشهر المحدد في صفحة الراتب)</label><div class="row"><button id="pre">معاينة</button><button class="main" id="pdf">حفظ ملف PDF</button></div><p class="mute">الراتب والمصروفات لا تدخل في الملف إلا إذا اخترتِها.</p></div><div id="pv"></div>';
   $('#pre').onclick=()=>makePdf(true);L.onchange=e=>{if(e.target.type==='checkbox'&&$('#pv'))$('#pv').innerHTML=''};
   $('#pdf').onclick=()=>makePdf()}}
 async function makePdf(preview){
@@ -159,6 +160,9 @@ async function makePdf(preview){
   table('الترشيحات الوظيفية',cols,list('noms').map(x=>{const r=[x.title,x.employer,day(x.date),x.source,x.status,x.result||'غير محدد'];if(iv)r.push([x.interview,day(x.idate),x.itime].filter(Boolean).join('\n'));return r}),'لا توجد ترشيحات مسجلة')}
  if($('#pc').checked)table('الدورات التدريبية',[['اسم الدورة',28],['الجهة المقدمة',27],['تاريخ الإكمال',18],['ملاحظات',27]],list('courses').map(x=>[x.title,x.provider,day(x.end),x.notes]),'لا توجد دورات تدريبية مسجلة');
  if($('#pr').checked)table('متطلبات وزارة العمل',[['المتطلب',28],['النوع',18],['الحالة',14],['التاريخ',16],['ملاحظات',24]],list('reqs').map(x=>[x.title,x.type,x.status,day(x.date),x.notes]),'لا توجد متطلبات مسجلة');
+ if($('#pm').checked){const sal=data.salary.find(x=>x.id===month),ex=list('expenses').filter(x=>x.month===month),tot=ex.reduce((t,x)=>t+x.amount,0);
+  table('المصروفات — '+month.replace('-','/'),[['التاريخ',18],['الوصف',40],['التصنيف',22],['المبلغ',20]],ex.map(x=>[day(x.date),x.title,x.cat,bd(x.amount)]),'لا توجد مصروفات مسجلة');
+  table('ملخص الشهر',[['الراتب',25],['تاريخ الاستلام',25],['إجمالي المصروفات',25],['المتبقي',25]],[[sal?bd(sal.amount):'غير مدخل',day(sal?.date),bd(tot),sal?bd(sal.amount-tot):'—']],'')}
  pages.forEach((p,i)=>{const f=p.getContext('2d');f.font='400 17px "IBM Plex Sans Arabic",sans-serif';f.fillStyle='#777';f.direction='rtl';f.textAlign='right';f.fillText(`صفحة ${i+1} من ${pages.length}`,W-M,H-55)});
  if(preview){$('#pv').innerHTML=pages.map((p,i)=>`<img alt="صفحة ${i+1}" src="${p.toDataURL('image/png')}" style="display:block;width:100%;border:1px solid var(--line);margin-bottom:10px">`).join('');$('#pv').scrollIntoView({block:'start'});return}
  const parts=[],off=[];let len=0;const put=p=>{const b=typeof p==='string'?new TextEncoder().encode(p):p;parts.push(b);len+=b.length};
